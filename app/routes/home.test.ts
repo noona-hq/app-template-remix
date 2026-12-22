@@ -11,8 +11,8 @@ import { loader } from './home';
 let noonaKey: KeyLike;
 let otherKey: KeyLike;
 
-const sign = (key: KeyLike, { audience = 'client-id', expires = '30m' } = {}) =>
-	new SignJWT({ company_id: 'company' }).setProtectedHeader({ alg: 'RS256' }).setSubject('user').setIssuer('api.noona.is').setAudience(audience).setExpirationTime(expires).sign(key);
+const sign = (key: KeyLike, { issuer = 'api.noona.is', audience = 'client-id', expires = '30m' } = {}) =>
+	new SignJWT({ company_id: 'company' }).setProtectedHeader({ alg: 'RS256' }).setIssuer(issuer).setAudience(audience).setExpirationTime(expires).sign(key);
 
 const openApp = (idToken: string) => loader({ request: new Request(`http://localhost/home?id_token=${idToken}`), params: {}, context: {} });
 
@@ -40,11 +40,20 @@ test("opens the app for the token's company without sending Noona tokens to the 
 
 test.each([
 	['forged', () => sign(otherKey)],
-	['expired', () => sign(noonaKey, { expires: '-2m' })],
+	['expired', () => sign(noonaKey, { expires: '-1m' })],
+	['from another issuer', () => sign(noonaKey, { issuer: 'someone-else' })],
 	['issued for another app', () => sign(noonaKey, { audience: 'another-app' })],
 ])('rejects a token that is %s', async (_, createToken) => {
 	const response = (await openApp(await createToken())) as Response;
 
 	expect(response.status).toBe(401);
 	expect(mocks.getUserByCompanyId).not.toHaveBeenCalled();
+});
+
+test('rejects every token when CLIENT_ID is not set', async () => {
+	vi.stubEnv('CLIENT_ID', '');
+	const response = (await openApp(await sign(noonaKey))) as Response;
+	vi.unstubAllEnvs();
+
+	expect(response.status).toBe(401);
 });
