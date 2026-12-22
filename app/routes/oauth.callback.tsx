@@ -35,7 +35,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 		token,
 	});
 
-	return json({ user: localUser, appStoreUrl: process.env.APP_STORE_URL! });
+	// Everything returned here reaches the browser, so never return the user's Noona tokens
+	return json({ user: { email: localUser.email }, appStoreUrl: process.env.APP_STORE_URL! });
 };
 
 export default function OAuthAuthorize() {

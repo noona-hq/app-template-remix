@@ -6,16 +6,22 @@
 
 import { PassThrough } from 'node:stream';
 
-import type { AppLoadContext, EntryContext } from '@remix-run/node';
+import type { AppLoadContext, EntryContext, HandleErrorFunction } from '@remix-run/node';
 import { createReadableStreamFromReadable } from '@remix-run/node';
 import { RemixServer } from '@remix-run/react';
 import { isbot } from 'isbot';
 import { renderToPipeableStream } from 'react-dom/server';
 import axios from 'axios';
+import { logError } from '~/utils/logError.server';
 
 const ABORT_DELAY = 5_000;
 
 axios.defaults.baseURL = process.env.BASE_URL;
+
+export const handleError: HandleErrorFunction = (error, { request }) => {
+	// Remix's error for a request that the browser cancelled contains the full URL, including id_token and code
+	if (!request.signal.aborted) logError(error);
+};
 
 export default function handleRequest(
 	request: Request,
@@ -61,7 +67,7 @@ function handleBotRequest(request: Request, responseStatusCode: number, response
 				// errors encountered during initial shell rendering since they'll
 				// reject and get logged in handleDocumentRequest.
 				if (shellRendered) {
-					console.error(error);
+					logError(error);
 				}
 			},
 		});
@@ -99,7 +105,7 @@ function handleBrowserRequest(request: Request, responseStatusCode: number, resp
 				// errors encountered during initial shell rendering since they'll
 				// reject and get logged in handleDocumentRequest.
 				if (shellRendered) {
-					console.error(error);
+					logError(error);
 				}
 			},
 		});
