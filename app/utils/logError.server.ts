@@ -12,5 +12,6 @@ export const logError = (error: unknown) => {
 		console.error(`${error.name}: ${error.message.split('\n').at(-1)}`);
 		return;
 	}
-	console.error(error);
+	// Only the stack: errors can carry data, such as jose's, which hold the decoded ID token
+	console.error(error instanceof Error ? error.stack : error);
 };

@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { AxiosError, AxiosHeaders } from 'axios';
+import { errors } from 'jose';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { logError } from './logError.server';
 
@@ -26,4 +27,10 @@ test('a Prisma validation error is logged without the values of the call', async
 
 	expect(log.mock.calls).toEqual([[expect.stringMatching(/^PrismaClientValidationError: .*expiresAt/)]]);
 	expect(log.mock.calls[0][0]).not.toContain('secret');
+});
+
+test('an expired ID token is logged without its contents', () => {
+	logError(Object.assign(new errors.JWTExpired('expired'), { payload: { email: 'user@example.com' } }));
+
+	expect(log.mock.calls).toEqual([[expect.stringContaining('JWTExpired: expired')]]);
 });
