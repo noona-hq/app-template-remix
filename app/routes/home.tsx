@@ -1,18 +1,19 @@
 import { LoaderFunctionArgs } from '@remix-run/node';
 import { useLoaderData } from '@remix-run/react';
-import * as jose from 'jose';
 import { getUserByCompanyId } from '~/db/getUserByCompanyId';
+import { logError } from '~/utils/logError.server';
+import { verifyIdToken } from '~/utils/verifyIdToken.server';
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
 	try {
 		const url = new URL(request.url);
-		// TODO: Verify signature against Noona public key
-		const idToken = jose.decodeJwt(url.searchParams.get('id_token')!);
-		const user = await getUserByCompanyId({ companyId: idToken['company_id'] as string });
+		const { companyId } = await verifyIdToken(url.searchParams.get('id_token')!);
+		const user = await getUserByCompanyId({ companyId });
 
-		return { user };
+		// Everything returned here reaches the browser, so never return the user's Noona tokens
+		return { user: { email: user.email } };
 	} catch (exception) {
-		console.error(exception);
+		logError(exception);
 	}
 
 	return new Response('Unauthorized', { status: 401 });

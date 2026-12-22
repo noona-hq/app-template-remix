@@ -6,16 +6,19 @@
 
 import { PassThrough } from 'node:stream';
 
-import type { AppLoadContext, EntryContext } from '@remix-run/node';
+import type { AppLoadContext, EntryContext, HandleErrorFunction } from '@remix-run/node';
 import { createReadableStreamFromReadable } from '@remix-run/node';
 import { RemixServer } from '@remix-run/react';
 import { isbot } from 'isbot';
 import { renderToPipeableStream } from 'react-dom/server';
 import axios from 'axios';
+import { logError } from '~/utils/logError.server';
 
 const ABORT_DELAY = 5_000;
 
 axios.defaults.baseURL = process.env.BASE_URL;
+
+export const handleError: HandleErrorFunction = (error) => logError(error);
 
 export default function handleRequest(
 	request: Request,
